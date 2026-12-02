@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>WASTELAND: LAST SURVIVOR</title>
+<style>
+  *{box-sizing:border-box} html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101416;color:#f2eee5;font-family:system-ui,Arial}
+  #game{position:fixed;inset:0}
+  #hud{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+  .panel{background:#111a1dcc;border:1px solid #71807866;border-radius:12px;padding:9px 12px;backdrop-filter:blur(5px);font-size:12px}
+  #title{font-weight:800;letter-spacing:1.5px;font-size:13px}
+  #stats{line-height:1.65;text-align:right}
+  #message{position:fixed;top:78px;left:50%;transform:translateX(-50%);background:#111a1ddd;border:1px solid #71807866;border-radius:10px;padding:8px 12px;font-size:12px;white-space:nowrap;pointer-events:none}
+  #controls{position:fixed;inset:auto 0 0 0;height:178px;pointer-events:none}
+  #stickBase{position:absolute;left:22px;bottom:22px;width:118px;height:118px;border-radius:50%;background:#d7e2d51c;border:2px solid #d7e2d566;pointer-events:auto;touch-action:none}
+  #stick{position:absolute;left:35px;top:35px;width:44px;height:44px;border-radius:50%;background:#dce8d5aa;border:2px solid #fff;box-shadow:0 2px 10px #0008}
+  #attack{position:absolute;right:24px;bottom:35px;width:82px;height:82px;border-radius:50%;border:2px solid #f3d5a0;background:#8c4e27dd;color:white;font-weight:800;font-size:13px;pointer-events:auto;touch-action:none}
+  #menuButtons{position:fixed;top:82px;left:12px;display:flex;gap:5px;flex-wrap:wrap;max-width:62%;z-index:5}
+  .mini{border:1px solid #9aa89a88;background:#17211fe8;color:#f2eee5;border-radius:8px;padding:8px 9px;font-size:11px;font-weight:750}
+  #interact{position:fixed;right:24px;bottom:132px;border:1px solid #e8d2a0;background:#425b3c;color:white;border-radius:10px;padding:11px 14px;font-weight:800;display:none;z-index:6}
+  #modal{position:fixed;inset:0;background:#080d0ddd;display:none;align-items:center;justify-content:center;padding:18px;z-index:20}
+  #modalCard{width:min(430px,100%);max-height:82vh;overflow:auto;background:#172022;border:1px solid #87948788;border-radius:16px;padding:18px;box-shadow:0 15px 50px #000b}
+  #modalCard h2{margin:0 0 12px;font-size:19px}
+  .modalrow{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #ffffff20;font-size:13px}
+  .action{width:100%;margin-top:10px;border:0;border-radius:9px;padding:11px;background:#b9783f;color:#17120d;font-weight:800}
+  .itemgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:10px 0}
+  .itemcard{display:flex;align-items:center;gap:9px;background:#26312e;border:1px solid #ffffff20;border-radius:11px;padding:9px;min-width:0}
+  .itempic{width:43px;height:43px;flex:0 0 43px;display:grid;place-items:center;background:#111a18;border-radius:9px;font-size:25px}
+  .itemmeta{min-width:0;font-size:12px;color:#cbd3ca}.itemmeta b{display:block;color:#fff;font-size:13px}
+  .membercard{display:flex;align-items:center;gap:10px;padding:9px;margin:7px 0;background:#26312e;border-radius:10px}
+  .memberpic{width:42px;height:42px;display:grid;place-items:center;border-radius:50%;background:#3d5946;font-size:23px}
+  .close{background:#3b4845;color:#fff}
+  #hint{position:fixed;bottom:8px;left:50%;transform:translateX(-50%);font-size:10px;color:#e5e3d6aa;pointer-events:none;white-space:nowrap}
+  #overlay{position:fixed;inset:0;background:#0d1214;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}
+  #card{max-width:420px;background:#172022;border:1px solid #73807966;border-radius:18px;padding:24px;box-shadow:0 18px 60px #0009}
+  #card h1{font-size:23px;letter-spacing:1px;margin:0 0 8px}
+  #card p{color:#c5cec5;line-height:1.5;font-size:14px}
+  #start{background:#c17b3d;color:#17120d;border:0;border-radius:10px;padding:13px 22px;font-weight:800;font-size:15px}
+  @media(min-width:800px){#stickBase{width:130px;height:130px}#attack{width:90px;height:90px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud">
+  <div class="panel"><div id="title">WASTELAND</div><div>DEAD CITY · SECTOR 01</div></div>
+  <div class="panel" id="stats">RIDER<br>HP: <span id="hp">100</span> · STAMINA: <span id="stamina">100</span><br>Scrap: <span id="scrap">0</span></div>
+</div>
+<div id="message">Dead City-ni araşdır. Resurs yığ, sağ qalanları tap və baza qur.</div>
+<div id="menuButtons">
+ <button class="mini" data-menu="bag">ÇANTA</button><button class="mini" data-menu="craft">CRAFT</button><button class="mini" data-menu="team">DƏSTƏ</button><button class="mini" data-menu="base">BAZA</button>
+</div>
+<button id="interact">İSTİFADƏ ET</button>
+<div id="modal"><div id="modalCard"><h2 id="modalTitle"></h2><div id="modalBody"></div><button class="action close" id="modalClose">BAĞLA</button></div></div>
+<div id="controls">
+  <div id="stickBase"><div id="stick"></div></div>
+  <button id="attack">BALTA<br>HÜCUMU</button>
+</div>
+<div id="hint">Joystick: hərəkət · Balta: hücum · Yaşıl nişan: komanda · Qutu: resurs · PC: WASD + Space</div>
+<div id="overlay">
+  <div id="card">
+    <h1>WASTELAND: LAST SURVIVOR</h1>
+    <p><b>RIDER</b> ilə Dead City xarabalıqlarına daxil ol.<br>Bu, ilk oynanıla bilən 3D prototipdir.</p>
+    <p>Sol joystick ilə gəz. Balta düyməsi yaxınlıqdakı düşmənə hücum edir. Oyun Three.js kitabxanasını yükləmək üçün internet bağlantısı tələb edir.</p>
+    <button id="start">OYUNA BAŞLA</button>
+  </div>
+</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9a9a87);
+scene.fog = new THREE.Fog(0x9a9a87, 24, 105);
+const camera = new THREE.PerspectiveCamera(65, innerWidth/innerHeight, .1, 180);
+const renderer = new THREE.WebGLRenderer({antialias:false, powerPreference:'high-performance'});
+renderer.setSize(innerWidth,innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.shadowMap.enabled=false; renderer.outputColorSpace=THREE.SRGBColorSpace;
+document.getElementById('game').appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xdde4d0,0x51483a,2));
+const sun = new THREE.DirectionalLight(0xffdfad,2.1); sun.position.set(-20,35,15); scene.add(sun);
+
+const mat=(color,roughness=1)=>new THREE.MeshStandardMaterial({color,roughness});
+const groundMat=mat(0x777363), concrete=mat(0x77766b), dark=mat(0x343a37), rust=mat(0x80553a), sand=mat(0x9a8b68), cloth=mat(0x4c5145), skin=mat(0xb58c6c), hair=mat(0x211d19), metal=mat(0x777f7c), red=mat(0x854d3b);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(180,180),groundMat); ground.rotation.x=-Math.PI/2; ground.position.y=-.08; scene.add(ground);
+const grid=new THREE.GridHelper(180,60,0x6a685a,0x6a685a); grid.position.y=-.065; scene.add(grid);
+
+function box(parent,x,y,z,sx,sy,sz,material,rot=0){
+ const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);m.position.set(x,y,z);m.rotation.y=rot;parent.add(m);return m;
+}
+function building(x,z,w,h,d,broken=false){
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ box(g,0,h/2,0,w,h,d,concrete);
+ // dark empty windows
+ for(let yy=1.3;yy<h-1;yy+=2.3) for(let xx=-w/2+1;xx<w/2-0.5;xx+=2.1){
+  if(Math.random()>.25) box(g,xx,yy,d/2+.015,.85,1.1,.05,dark);
+ }
+ box(g,0,h+.12,0,w+.25,.25,d+.25,rust);
+ if(broken){box(g,w*.25,h+.5,-d*.15,w*.5,.35,d*.45,concrete,.3)}
+}
+building(-13,-15,12,10,9,true); building(13,-19,10,14,10,true);
+building(-22,7,9,8,11); building(20,9,13,11,9,true);
+building(0,-34,18,16,10,true); building(-34,-27,10,12,13);
+building(34,-25,12,9,10); building(-35,22,13,14,10,true); building(34,25,11,13,12);
+building(0,32,17,10,10,true);
+for(let i=0;i<45;i++){
+ const x=(Math.random()-.5)*85,z=(Math.random()-.5)*85;
+ if(Math.abs(x)<7&&Math.abs(z)<8) continue;
+ const debris=box(scene,x,.18,z,.5+Math.random()*1.4,.3+Math.random()*.5,.5+Math.random()*1.2,Math.random()>.5?rust:dark,Math.random()*3);
+ debris.rotation.z=(Math.random()-.5)*.25;
+}
+for(let i=0;i<10;i++){
+ const pole=new THREE.Group();pole.position.set((Math.random()-.5)*65,0,(Math.random()-.5)*65);scene.add(pole);
+ box(pole,0,2,0,.18,4,.18,dark);box(pole,.8,3.7,0,1.8,.12,.12,rust);
+}
+
+// Rider model: stylized low-poly survivor
+const rider=new THREE.Group(); scene.add(rider);
+const torso=new THREE.Mesh(new THREE.BoxGeometry(.72,1.0,.42),cloth);torso.position.y=1.55;rider.add(torso);
+const chest=new THREE.Mesh(new THREE.BoxGeometry(.76,.28,.45),rust);chest.position.set(0,1.75,0);rider.add(chest);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.27,7,6),skin);head.position.y=2.25;rider.add(head);
+const hairCap=new THREE.Mesh(new THREE.SphereGeometry(.29,7,5,0,Math.PI*2,0,Math.PI*.58),hair);hairCap.position.set(0,2.34,0);rider.add(hairCap);
+const hairBack=box(rider,0,2.02,-.25,.38,.72,.18,hair);
+const armL=box(rider,-.49,1.48,0,.22,.82,.23,cloth), armR=box(rider,.49,1.48,0,.22,.82,.23,cloth);
+const legL=box(rider,-.2,.58,0,.28,.9,.3,dark),legR=box(rider,.2,.58,0,.28,.9,.3,dark);
+// two-handed axe held to the right
+const axe=new THREE.Group();axe.position.set(.62,1.2,.1);rider.add(axe);
+box(axe,0,-.05,0,.09,1.35,.09,mat(0x59412c));
+const blade=new THREE.Mesh(new THREE.BoxGeometry(.62,.42,.12),metal);blade.position.set(.25,.48,0);axe.add(blade);
+const bladeTip=new THREE.Mesh(new THREE.ConeGeometry(.24,.42,4),metal);bladeTip.position.set(.58,.48,0);bladeTip.rotation.z=-Math.PI/2;axe.add(bladeTip);
+rider.position.set(0,0,4);
+
+function makeEnemy(x,z){
+ const e=new THREE.Group();e.position.set(x,0,z);scene.add(e);
+ const body=new THREE.Mesh(new THREE.BoxGeometry(.65,.95,.4),red);body.position.y=1.45;e.add(body);
+ const h=new THREE.Mesh(new THREE.SphereGeometry(.24,6,5),skin);h.position.y=2.1;e.add(h);
+ box(e,0,1.9,-.19,.28,.4,.15,hair);
+ box(e,-.42,1.4,0,.18,.7,.2,dark);box(e,.42,1.4,0,.18,.7,.2,dark);
+ box(e,-.18,.5,0,.24,.85,.27,dark);box(e,.18,.5,0,.24,.85,.27,dark);
+ e.userData={hp:2,alive:true,phase:Math.random()*6};return e;
+}
+const enemies=[makeEnemy(7,-5),makeEnemy(-9,-12),makeEnemy(15,12),makeEnemy(-18,14)];
+// Neutral survivors who can be recruited at marked meeting points.
+const recruits=[];
+function makeRecruit(x,z,name){
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ const body=new THREE.Mesh(new THREE.BoxGeometry(.62,.95,.38),mat(0x54705b));body.position.y=1.45;g.add(body);
+ const h=new THREE.Mesh(new THREE.SphereGeometry(.24,7,6),skin);h.position.y=2.1;g.add(h);
+ box(g,0,1.9,-.18,.28,.38,.15,hair);box(g,-.4,1.4,0,.17,.7,.2,cloth);box(g,.4,1.4,0,.17,.7,.2,cloth);
+ const marker=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,.08,12),mat(0x8eae68));marker.position.y=.06;g.add(marker);
+ recruits.push({group:g,name,recruited:false});
+}
+makeRecruit(10,17,'Mara');makeRecruit(-27,-8,'Dalen');makeRecruit(28,-5,'Soren');
+// Searchable supply caches.
+const caches=[];
+function makeCache(x,z){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);box(g,0,.45,0,1,.8,.8,rust);box(g,0,.9,0,1.05,.12,.85,dark);caches.push({group:g,looted:false});}
+makeCache(4,-10);makeCache(-15,5);makeCache(24,19);makeCache(-30,-18);
+// Inventory and crafting state.
+const inventory={scrap:0,cloth:4,water:2,food:3,bandage:0,wood:0};
+let recruitedCount=0,baseBuilt=false;const baseParts=[];
+function syncInventory(){scrap=inventory.scrap;scrapEl.textContent=inventory.scrap;}
+function openModal(title,html){document.getElementById('modalTitle').textContent=title;document.getElementById('modalBody').innerHTML=html;document.getElementById('modal').style.display='flex';}
+function closeModal(){document.getElementById('modal').style.display='none'}
+document.getElementById('modalClose').onclick=closeModal;
+function inventoryHTML(){const items=[
+ ['🧱','Metal qırıntısı',inventory.scrap],['🧵','Parça',inventory.cloth],
+ ['🪵','Taxta',inventory.wood],['💧','Su',inventory.water],
+ ['🥫','Ərzaq',inventory.food],['🩹','Bandaj',inventory.bandage],
+ ['🪓','İki əlli balta','Təchiz edilib']
+ ];return `<div class="itemgrid">${items.map(([icon,name,count])=>`<div class="itemcard"><div class="itempic">${icon}</div><div class="itemmeta"><b>${name}</b>${count}</div></div>`).join('')}</div>`;}
+function showBag(){openModal('ÇANTA / İNVENTAR',inventoryHTML());}
+function showCraft(){openModal('CRAFT — ƏŞYA HAZIRLAMA',`<p style="font-size:13px;color:#c7d0c8">Resursları istifadə edərək əşyalar hazırla.</p><div class="itemcard"><div class="itempic">🩹</div><div class="itemmeta"><b>Bandaj</b>3 parça tələb olunur · Səndə: ${inventory.cloth}</div></div><button class="action" id="craftBandage" ${inventory.cloth<3?'disabled':''}>BANDAJ HAZIRLA</button><div class="itemcard" style="margin-top:10px"><div class="itempic">🪵</div><div class="itemmeta"><b>Təmir materialı</b>2 metal + 1 parça tələb olunur</div></div><button class="action" id="craftWood" ${inventory.scrap<2||inventory.cloth<1?'disabled':''}>TƏMİR DƏSTİ HAZIRLA</button>`);
+ const b=document.getElementById('craftBandage');if(b)b.onclick=()=>{if(inventory.cloth>=3){inventory.cloth-=3;inventory.bandage++;showCraft();msg.textContent='1 bandaj hazırlandı.'}};
+ const w=document.getElementById('craftWood');if(w)w.onclick=()=>{if(inventory.scrap>=2&&inventory.cloth>=1){inventory.scrap-=2;inventory.cloth--;inventory.wood+=1;syncInventory();showCraft();msg.textContent='1 taxta/təmir materialı hazırlandı.'}};
+}
+function showTeam(){const members=recruits.filter(r=>r.recruited);openModal('DƏSTƏ',`<p>Komanda üzvləri: <b>${recruitedCount}</b></p>${members.length?members.map(r=>`<div class="membercard"><div class="memberpic">🧍</div><div><b>${r.name}</b><div style="font-size:11px;color:#c7d0c8">Rider-in yanında izləyir</div></div><span style="margin-left:auto;color:#a8c88f">● Aktiv</span></div>`).join(''):'<p style="font-size:13px;color:#c7d0c8">Hələ heç kim komandaya qoşulmayıb. Xəritədə yaşıl nişanlı sağ qalanları tap və yaxınlaş.</p>'}`)}
+function showBase(){openModal('BAZA QURMA',`<p style="font-size:13px;color:#c7d0c8">Rider-in yanında kiçik sığınacaq qur. Baza qurmaq üçün 10 metal qırıntısı və 5 parça lazımdır.</p><div class="modalrow"><span>Metal qırıntısı</span><b>${inventory.scrap}/10</b></div><div class="modalrow"><span>Parça</span><b>${inventory.cloth}/5</b></div><button class="action" id="buildBase" ${baseBuilt||inventory.scrap<10||inventory.cloth<5?'disabled':''}>${baseBuilt?'BAZA ARTİQ QURULUB':'SIĞINACAQ QUR'}</button>`);
+ const b=document.getElementById('buildBase');if(b)b.onclick=()=>{if(!baseBuilt&&inventory.scrap>=10&&inventory.cloth>=5){inventory.scrap-=10;inventory.cloth-=5;syncInventory();buildBaseAtPlayer();baseBuilt=true;showBase();msg.textContent='Sığınacaq quruldu! Baza Rider-in xəritədəki mövqeyindədir.'}};
+}
+function buildBaseAtPlayer(){const g=new THREE.Group();g.position.copy(rider.position);scene.add(g);box(g,0,.12,0,5,.22,4,rust);box(g,0,1.2,-1.8,5,2.2,.18,woodMat);box(g,-2.4,1.2,0,.18,2.2,3.6,woodMat);box(g,2.4,1.2,0,.18,2.2,3.6,woodMat);box(g,0,2.35,0,5.2,.2,4.2,dark);baseParts.push(g);}
+const woodMat=mat(0x6b5439);
+for(const btn of document.querySelectorAll('[data-menu]'))btn.addEventListener('click',()=>{const m=btn.dataset.menu;if(m==='bag')showBag();if(m==='craft')showCraft();if(m==='team')showTeam();if(m==='base')showBase()});
+
+let hp=100,stamina=100,scrap=0,attackTimer=0,hitFlash=0,gameStarted=false;
+const hpEl=document.getElementById('hp'),stEl=document.getElementById('stamina'),scrapEl=document.getElementById('scrap'),msg=document.getElementById('message');
+const keys={}; addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.code==='Space')attack()});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let joy={x:0,y:0},dragging=false;
+const base=document.getElementById('stickBase'),stick=document.getElementById('stick');
+function setJoy(e){
+ const r=base.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+ let dx=(e.clientX-cx)/43,dy=(e.clientY-cy)/43;const len=Math.hypot(dx,dy);if(len>1){dx/=len;dy/=len}
+ joy.x=dx;joy.y=dy;stick.style.transform=`translate(${dx*34}px,${dy*34}px)`;
+}
+base.addEventListener('pointerdown',e=>{dragging=true;base.setPointerCapture(e.pointerId);setJoy(e)});
+base.addEventListener('pointermove',e=>{if(dragging)setJoy(e)});
+function releaseJoy(){dragging=false;joy.x=joy.y=0;stick.style.transform='translate(0,0)'}
+base.addEventListener('pointerup',releaseJoy);base.addEventListener('pointercancel',releaseJoy);
+document.getElementById('attack').addEventListener('pointerdown',e=>{e.preventDefault();attack()});
+function attack(){
+ if(!gameStarted||attackTimer>0||stamina<12)return;
+ attackTimer=.55;stamina=Math.max(0,stamina-12);axe.rotation.z=-1.35;
+ let target=null,dist=3.2;
+ for(const e of enemies){if(!e.userData.alive)continue;const d=e.position.distanceTo(rider.position);if(d<dist){dist=d;target=e}}
+ if(target){target.userData.hp--;target.position.add(new THREE.Vector3().subVectors(target.position,rider.position).normalize().multiplyScalar(1.2));if(target.userData.hp<=0){target.userData.alive=false;scene.remove(target);inventory.scrap+=3;syncInventory();msg.textContent='Düşmən zərərsizləşdirildi. +3 metal qırıntısı';}}
+}
+const interactBtn=document.getElementById('interact');let nearby=null;
+function updateNearby(){
+ nearby=null;let best=2.8;
+ for(const c of caches){if(c.looted)continue;const d=c.group.position.distanceTo(rider.position);if(d<best){best=d;nearby={type:'cache',item:c}}}
+ for(const r of recruits){if(r.recruited)continue;const d=r.group.position.distanceTo(rider.position);if(d<best){best=d;nearby={type:'recruit',item:r}}}
+ interactBtn.style.display=nearby?'block':'none';
+ interactBtn.textContent=nearby?.type==='cache'?'TƏCHİZAT AÇ':'KOMANDAYA DƏVƏT';
+}
+interactBtn.addEventListener('click',()=>{
+ if(!nearby)return;
+ if(nearby.type==='cache'){const c=nearby.item;c.looted=true;scene.remove(c.group);inventory.scrap+=4;inventory.cloth+=1;inventory.water+=1;syncInventory();msg.textContent='Təchizat tapıldı: +4 metal, +1 parça, +1 su.';}
+ else {const r=nearby.item;r.recruited=true;r.group.userData.following=true;r.group.userData.slot=recruitedCount;recruitedCount++;msg.textContent=r.name+' komandana qoşuldu və indi Rider-in arxasınca gəlir!';}
+ updateNearby();
+});
+const clock=new THREE.Clock();
+camera.position.set(0,5,11);
+function animate(){
+ requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;
+ if(gameStarted){
+  const ix=joy.x+(keys.d?1:0)-(keys.a?1:0), iz=joy.y+(keys.s?1:0)-(keys.w?1:0);
+  const v=new THREE.Vector3(ix,0,iz);if(v.length()>1)v.normalize();
+  if(v.length()>.05){const speed=4.2;rider.position.x+=v.x*speed*dt;rider.position.z+=v.z*speed*dt;rider.rotation.y=Math.atan2(v.x,v.z);torso.position.y=1.55+Math.sin(t*11)*.035;legL.rotation.x=Math.sin(t*11)*.35;legR.rotation.x=-Math.sin(t*11)*.35;}
+  else{legL.rotation.x=legR.rotation.x=0}
+  rider.position.x=THREE.MathUtils.clamp(rider.position.x,-48,48);rider.position.z=THREE.MathUtils.clamp(rider.position.z,-48,48);
+  if(attackTimer>0){attackTimer-=dt;if(attackTimer<=0)axe.rotation.z=0}
+  stamina=Math.min(100,stamina+dt*7);
+  // Recruited survivors remain visible in the world and follow Rider in formation.
+  for(const r of recruits){if(!r.recruited)continue;
+   const slot=r.group.userData.slot||0;
+   const side=(slot%2===0?1:-1)*(1.25+Math.floor(slot/2)*.55);
+   const back=1.8+Math.floor(slot/2)*1.1;
+   const forward=new THREE.Vector3(Math.sin(rider.rotation.y),0,Math.cos(rider.rotation.y));
+   const right=new THREE.Vector3(forward.z,0,-forward.x);
+   const target=rider.position.clone().addScaledVector(forward,-back).addScaledVector(right,side);
+   const delta=target.sub(r.group.position);if(delta.length()>.18){r.group.position.add(delta.multiplyScalar(Math.min(1,dt*2.7)));r.group.rotation.y=Math.atan2(delta.x,delta.z);}
+  }
+  for(const e of enemies){if(!e.userData.alive)continue;const d=e.position.distanceTo(rider.position);if(d<13&&d>1.5){const dir=new THREE.Vector3().subVectors(rider.position,e.position).normalize();e.position.add(dir.multiplyScalar(dt*.75));e.rotation.y=Math.atan2(dir.x,dir.z)}else if(d<=1.5){hp=Math.max(0,hp-dt*4);if(hp===0)msg.textContent='Rider yorulub. Bir az uzaqlaş və yenidən cəhd et.'}}
+  hpEl.textContent=Math.round(hp);stEl.textContent=Math.round(stamina);updateNearby();
+  const desired=new THREE.Vector3(rider.position.x, rider.position.y+4.2, rider.position.z+8.5);
+  camera.position.lerp(desired,1-Math.pow(.001,dt));camera.lookAt(rider.position.x,rider.position.y+1.1,rider.position.z);
+ }
+ renderer.render(scene,camera);
+}
+animate();
+document.getElementById('start').addEventListener('click',()=>{gameStarted=true;document.getElementById('overlay').style.display='none';msg.textContent='Təchizat qutularını axtar, sağ qalanları komandaya dəvət et və baza qur.'});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body>
+</html>
